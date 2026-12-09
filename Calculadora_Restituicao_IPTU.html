@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Restituição IPTU</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('calc_iptu_tema')||'auto'}catch(e){}</script>
+<style>
+  :root{
+    --bg:#f2f2f7; --card:#fff; --ink:#1c1c1e; --sub:#8e8e93; --ph:#c7c7cc; --sep:rgba(60,60,67,.14);
+    --blue:#007aff; --blue-soft:rgba(0,122,255,.08); --green:#34c759; --green-ink:#248a3d; --orange:#c96f00; --fill:rgba(118,118,128,.12);
+    --pill:#fff; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05); color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root[data-theme=auto]{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--sub:#98989f;--ph:#48484a;--sep:rgba(84,84,88,.55);
+      --blue:#0a84ff;--blue-soft:rgba(10,132,255,.14);--green:#30d158;--green-ink:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--pill:#636366;--shadow:none;color-scheme:dark}
+  }
+  :root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--sub:#98989f;--ph:#48484a;--sep:rgba(84,84,88,.55);
+    --blue:#0a84ff;--blue-soft:rgba(10,132,255,.14);--green:#30d158;--green-ink:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--pill:#636366;--shadow:none;color-scheme:dark}
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+  .wrap{max-width:980px;margin:0 auto;padding:36px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr;padding-top:20px}.side{position:static!important;order:-1}}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0}
+  .lead{color:var(--sub);margin:2px 0 12px}
+  .links{display:flex;gap:18px;margin-bottom:26px}
+  .link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:0}
+  .link:hover{opacity:.7}
+
+  /* etapas */
+  .step{margin-bottom:28px;transition:opacity .45s ease,filter .45s ease,transform .45s ease}
+  .step.locked{opacity:.38;filter:saturate(.3);transform:scale(.985);pointer-events:none}
+  .sh{display:flex;align-items:center;gap:10px;margin:0 6px 8px}
+  .num{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--fill);color:var(--sub);transition:background .35s,color .35s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+  .step.active .num{background:var(--blue);color:#fff;transform:scale(1.08)}
+  .step.done .num{background:var(--green);color:#fff}
+  .st{font-size:13px;font-weight:600;letter-spacing:.01em;text-transform:uppercase;color:var(--sub);transition:color .3s}
+  .step.active .st{color:var(--ink)}
+  .stat{margin-left:auto;font-size:12.5px;color:var(--sub);transition:opacity .3s}
+  .step.done .stat{color:var(--green-ink)}
+  .ask{font-size:13.5px;color:var(--blue);margin:-2px 6px 10px 38px;max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .35s ease,margin .4s}
+  .step.active .ask{max-height:60px;opacity:1}
+
+  .group{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:background .3s,box-shadow .4s}
+  .step.active .group{box-shadow:0 0 0 2px var(--blue-soft),var(--shadow)}
+  .gf{font-size:12.5px;color:var(--sub);margin:7px 16px 0;min-height:1em;font-variant-numeric:tabular-nums}
+  .gf.warn{color:var(--orange)}
+  .gf.tip{color:var(--blue)}
+  .row{display:flex;align-items:center;min-height:46px;padding:0 16px;position:relative;gap:10px;transition:background .5s ease}
+  .row+.row::before,.reveal .row:first-child::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+  .row>.lbl{flex:1;white-space:nowrap;transition:color .25s}
+  .row .pre{color:var(--sub);transition:color .3s}
+  .row input{border:0;background:transparent;font:inherit;color:var(--ink);text-align:right;outline:none;width:150px;padding:12px 0;font-variant-numeric:tabular-nums;min-width:0;caret-color:var(--blue);transition:color .3s}
+  .row input.wide{flex:2;width:auto}
+  .row input::placeholder{color:var(--ph)}
+  .row textarea{flex:2;border:0;background:transparent;font:inherit;color:var(--ink);outline:none;resize:none;padding:12px 0;text-align:right;min-height:44px}
+  .row:focus-within{background:var(--blue-soft)}
+  .row:focus-within>.lbl{color:var(--blue)}
+  .row input.filled,.row textarea.filled{color:var(--blue);font-weight:500}
+  .row.has .pre{color:var(--blue);opacity:.7}
+  .row .ok{width:16px;height:16px;flex:none;border-radius:50%;background:var(--blue);color:#fff;font-size:10px;display:grid;place-items:center;transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+  .row.has .ok{transform:scale(1);opacity:1}
+  .opt{font-size:11px;color:var(--sub);background:var(--fill);border-radius:5px;padding:1px 6px;margin-left:6px;font-weight:500}
+
+  .sw{position:relative;width:51px;height:31px;flex:none;display:inline-block}
+  .sw input{position:absolute;opacity:0;width:0;height:0;padding:0}
+  .sw i{position:absolute;inset:0;background:var(--fill);border-radius:31px;transition:background .25s;cursor:pointer}
+  .sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+  .sw input:checked+i{background:var(--green)}
+  .sw input:checked+i::after{transform:translateX(20px)}
+
+  .reveal{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+  .reveal>div{overflow:hidden;min-height:0}
+  .reveal.open{grid-template-rows:1fr}
+
+  .seg{display:grid;background:var(--fill);border-radius:9px;padding:2px;position:relative}
+  .seg .pill{position:absolute;top:2px;bottom:2px;left:2px;background:var(--pill);border-radius:7px;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+  .seg button{position:relative;z-index:1;border:0;background:none;font:inherit;font-size:13px;font-weight:500;padding:6px 10px;cursor:pointer;color:var(--ink);white-space:nowrap}
+  .seg.yn{grid-template-columns:repeat(2,1fr);width:130px;margin:7px 0}.seg.yn .pill{width:calc((100% - 4px)/2);opacity:0;transition:transform .3s cubic-bezier(.3,1.2,.5,1),opacity .25s}.seg.yn.set .pill{opacity:1}
+  .seg.s3{grid-template-columns:repeat(3,1fr)} .seg.s3 .pill{width:calc((100% - 4px)/3)}
+  .theme{margin-top:6px}
+
+  /* lateral */
+  .side{position:sticky;top:24px}
+  .hero{background:var(--card);border-radius:22px;padding:22px 20px 18px;box-shadow:var(--shadow);transition:background .3s}
+  .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:16px}
+  .bars i{height:4px;border-radius:4px;background:var(--fill);overflow:hidden;position:relative}
+  .bars i::after{content:"";position:absolute;inset:0;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.3,1,.4,1)}
+  .bars i.on::after{transform:scaleX(1)}
+  .bars i.cur::after{background:var(--blue);transform:scaleX(.35);animation:breathe 1.8s ease-in-out infinite}
+  @keyframes breathe{50%{transform:scaleX(.6)}}
+  .hero .k{font-size:13px;color:var(--sub);font-weight:500}
+  .hero .v{font-size:40px;font-weight:700;letter-spacing:-.025em;color:var(--green-ink);margin:2px 0;font-variant-numeric:tabular-nums;transition:color .4s,opacity .4s}
+  .hero .v.zero{color:var(--ph)}
+  .hero .e{font-size:12.5px;color:var(--sub);min-height:17px}
+  .guide{font-size:14px;color:var(--blue);margin-top:14px;padding:10px 12px;background:var(--blue-soft);border-radius:10px;transition:opacity .3s}
+  .guide.ok{color:var(--green-ink);background:rgba(52,199,89,.12)}
+  .lines{margin-top:12px}
+  .line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;font-variant-numeric:tabular-nums;border-top:.5px solid var(--sep);animation:fade .4s ease}
+  .line span{color:var(--sub)}
+  .line.tot{font-weight:600}
+  @keyframes fade{from{opacity:0;transform:translateY(-3px)}}
+  .cta{display:block;width:100%;margin-top:16px;background:var(--blue);color:#fff;border:0;border-radius:14px;font:inherit;font-weight:600;font-size:16px;padding:15px;cursor:pointer;transition:transform .15s,opacity .3s,background .3s}
+  .cta:active{transform:scale(.98)}
+  .cta:disabled{background:var(--fill);color:var(--sub);cursor:default}
+
+  /* ===== MEMORIAL ===== */
+  #memorial{display:none}
+  @page{size:A4;margin:16mm}
+  @media print{ :root{color-scheme:light} body{background:#fff!important} .wrap{display:none!important} #memorial{display:block} }
+  .m{font:10pt/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1c1c1e}
+  .m .top{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:1.5pt solid #1c1c1e}
+  .m h1{font-size:18pt;margin:0;letter-spacing:-.01em}
+  .m .s{color:#6e6e73;font-size:9pt}
+  .m h2{font-size:8.5pt;text-transform:uppercase;letter-spacing:.07em;color:#6e6e73;font-weight:600;margin:16px 0 4px;break-after:avoid}
+  .m h2 b{color:#1c1c1e;margin-right:6px}
+  .m table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;break-inside:avoid}
+  .m td,.m th{padding:5px 0;border-bottom:.5pt solid #e5e5ea;text-align:right;white-space:nowrap;vertical-align:top}
+  .m th{font-weight:500;color:#8e8e93;font-size:8.3pt}
+  .m td:first-child,.m th:first-child{text-align:left;white-space:normal;padding-right:10px}
+  .m .kv td:first-child{color:#6e6e73;width:38%}
+  .m .kv td:last-child{text-align:left;white-space:normal}
+  .m .f{font-family:Consolas,"SF Mono",monospace;font-size:9pt}
+  .m tr.on td{font-weight:700}
+  .m .calc td{border-bottom:0;padding:4px 0}
+  .m .calc td:first-child{color:#6e6e73}
+  .m .calc tr.res td{border-top:1pt solid #1c1c1e;padding-top:7px;font-weight:700;color:#1c1c1e}
+  .m .box{margin-top:14px;padding:12px 16px;border-radius:10px;background:#eef8f1;border:1pt solid #bfe3cb;break-inside:avoid}
+  .m .box .k{font-size:8.3pt;color:#248a3d;text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+  .m .box .v{font-size:20pt;font-weight:700;color:#1d6b33}
+  .m .box .e{font-size:9pt;color:#248a3d}
+  .m .small{font-size:8.3pt;color:#8e8e93;margin-top:4px}
+  .m .foot{margin-top:28px;text-align:center;font-size:7.5pt;color:#aeaeb2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="head">
+      <div><h1>Restituição</h1><p class="lead">IPTU e Taxa de Lixo · cota única</p></div>
+      <div class="seg s3 theme" id="theme"><div class="pill"></div>
+        <button data-t="auto" title="Segue o sistema">Auto</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button>
+      </div>
+    </div>
+    <div class="links"><button class="link" id="btnExemplo">Carregar exemplo</button><button class="link" id="btnLimpar">Novo cálculo</button></div>
+
+    <!-- 1 -->
+    <section class="step" data-step="1">
+      <div class="sh"><span class="num">1</span><span class="st">Lançado (antigo)</span><span class="stat"></span></div>
+      <div class="ask">Comece pelos valores do carnê original.</div>
+      <div class="group">
+        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU</span><span class="pre">R$</span><input data-mask="money" id="orig_iptu" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo</span><span class="pre">R$</span><input data-mask="money" id="orig_lixo" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única</span><span class="pre">R$</span><input data-mask="money" id="orig_cota" inputmode="numeric" placeholder="0,00"></div>
+      </div>
+      <div class="gf" id="f_orig"></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="step" data-step="2">
+      <div class="sh"><span class="num">2</span><span class="st">Atualizado (novo)</span><span class="stat"></span></div>
+      <div class="ask">Agora os valores do lançamento revisado.</div>
+      <div class="group">
+        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU</span><span class="pre">R$</span><input data-mask="money" id="novo_iptu" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo</span><span class="pre">R$</span><input data-mask="money" id="novo_lixo" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única</span><span class="pre">R$</span><input data-mask="money" id="novo_cota" inputmode="numeric" placeholder="0,00"></div>
+      </div>
+      <div class="gf" id="f_novo"></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="step" data-step="3">
+      <div class="sh"><span class="num">3</span><span class="st">Pagamento</span><span class="stat"></span></div>
+      <div class="ask">Quando e como a cota única foi paga?</div>
+      <div class="group">
+        <div class="row"><span class="ok">✓</span><span class="lbl">Desconto da cota única</span><input data-mask="pct" id="desconto" inputmode="decimal" value="5" style="width:60px"><span class="pre">%</span></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Data do pagamento</span><input data-mask="data" id="pago_data" inputmode="numeric" placeholder="dd/mm/aaaa" style="width:110px"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Banco / forma<span class="opt">opcional</span></span><input class="wide" id="pago_banco" placeholder="ex.: Itaú, código de barras"></div>
+      </div>
+      <div class="gf" id="f_pago"></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="step" data-step="4">
+      <div class="sh"><span class="num">4</span><span class="st">Correção monetária</span><span class="stat"></span></div>
+      <div class="ask">Existe correção IPCA disponível?</div>
+      <div class="group">
+        <div class="row"><span class="ok" id="ipca_ok">✓</span><span class="lbl">Correção IPCA disponível</span><div class="seg yn" id="yn"><div class="pill"></div><button data-v="nao">Não</button><button data-v="sim">Sim</button></div></div>
+        <div class="reveal" id="ipca_box"><div>
+          <div class="row"><span class="ok">✓</span><span class="lbl">Período de</span><input data-mask="mes" id="ipca_ini" inputmode="numeric" placeholder="mm/aaaa" style="width:90px"></div>
+          <div class="row"><span class="ok">✓</span><span class="lbl">Período até</span><input data-mask="mes" id="ipca_fim" inputmode="numeric" placeholder="mm/aaaa" style="width:90px"></div>
+          <div class="row"><span class="ok">✓</span><span class="lbl">Índice de correção no período</span><input data-mask="fator" id="ipca_fator" inputmode="numeric" placeholder="0,00000000"></div>
+          <div class="row"><span class="ok">✓</span><span class="lbl">Correção efetuada em</span><input data-mask="data" id="ipca_data" inputmode="numeric" placeholder="dd/mm/aaaa" style="width:110px"></div>
+        </div></div>
+      </div>
+      <div class="gf" id="f_ipca"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="step" data-step="5">
+      <div class="sh"><span class="num">5</span><span class="st">Contribuinte</span><span class="stat">opcional</span></div>
+      <div class="ask">Se quiser, identifique o contribuinte no memorial.</div>
+      <div class="group">
+        <div class="row"><span class="ok">✓</span><span class="lbl">Nome</span><input class="wide" id="contribuinte"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Cadastro imobiliário</span><input class="wide" id="inscricao"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Exercício</span><input class="wide" id="exercicio" inputmode="numeric"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Protocolo</span><input class="wide" data-mask="protocolo" id="processo" inputmode="numeric" placeholder="00.000/aaaa"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Observações</span><textarea id="obs" rows="1"></textarea></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="side">
+    <div class="hero">
+      <div class="bars" id="bars"><i></i><i></i><i></i><i></i></div>
+      <div class="k" id="hero_k">A restituir</div>
+      <div class="v zero" id="big">R$ 0,00</div>
+      <div class="e" id="ext"></div>
+      <div class="lines" id="lines"></div>
+      <div class="guide" id="guide"></div>
+    </div>
+    <button class="cta" id="btnPdf" disabled>Gerar memorial em PDF</button>
+  </div>
+</div>
+
+<div id="memorial" class="m"></div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const FIELDS=['orig_iptu','orig_lixo','orig_cota','novo_iptu','novo_lixo','novo_cota','desconto','pago_data','pago_banco',
+    'ipca_ini','ipca_fim','ipca_fator','ipca_data','contribuinte','inscricao','exercicio','processo','obs'];
+  const STORE='calc_restituicao_iptu_v6';
+  const steps=[...document.querySelectorAll('.step')];
+
+  // ---------- tema ----------
+  function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('calc_iptu_tema',t)}catch(e){}
+    $('theme').querySelector('.pill').style.transform=`translateX(${['auto','light','dark'].indexOf(t)*100}%)`}
+  $('theme').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.t)));
+  setTheme(document.documentElement.dataset.theme||'auto');
+
+  // ---------- números ----------
+  function parseBR(s){
+    if(s==null) return NaN; s=String(s).trim().replace(/R\$|\s|%/g,''); if(!s) return NaN;
+    if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.');
+    else if((s.match(/\./g)||[]).length>1) s=s.replace(/\./g,'');
+    else if(/^\d{1,3}\.\d{3}$/.test(s)) s=s.replace('.','');
+    const n=Number(s); return isFinite(n)?n:NaN;
+  }
+  const r2=x=>Math.round((x+(x>=0?1:-1)*1e-9)*100)/100;
+  const fmt=(x,d=2)=>isFinite(x)?new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x):'—';
+  const brl=(x,d=2)=>isFinite(x)?'R$ '+fmt(x,d):'—';
+  const hoje=()=>new Date().toLocaleDateString('pt-BR');
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const dataOk=s=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);return !!m&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12};
+  const mesOk=s=>{const m=/^(\d{2})\/(\d{4})$/.exec(s);return !!m&&+m[1]>=1&&+m[1]<=12};
+
+  // ---------- máscaras ----------
+  const MASK={
+    money:v=>{const d=v.replace(/\D/g,'').replace(/^0+/,'').slice(0,13);return d?fmt(parseInt(d,10)/100):''},
+    fator:v=>{const d=v.replace(/\D/g,'').slice(0,9);return d.length>1?d[0]+','+d.slice(1):d},
+    mes:v=>{const d=v.replace(/\D/g,'').slice(0,6);return d.length>2?d.slice(0,2)+'/'+d.slice(2):d},
+    data:v=>{const d=v.replace(/\D/g,'').slice(0,8);return d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d},
+    protocolo:v=>{const d=v.replace(/\D/g,'').slice(0,9);return d.length>5?d.slice(0,2)+'.'+d.slice(2,5)+'/'+d.slice(5):d.length>2?d.slice(0,2)+'.'+d.slice(2):d},
+    pct:v=>{let s=v.replace(/[^\d,]/g,'');const i=s.indexOf(',');if(i>=0)s=s.slice(0,i+1)+s.slice(i+1).replace(/,/g,'').slice(0,2);return s.slice(0,5)}
+  };
+  const FULL={fator:10,mes:7,data:10,protocolo:11};
+  const inputs=[...document.querySelectorAll('.wrap input:not([type=checkbox]),.wrap textarea')].filter(el=>!el.closest('.theme'));
+  function nextInput(el){
+    const vis=inputs.filter(x=>!x.closest('.step.locked')&&!(x.closest('.reveal')&&!x.closest('.reveal').classList.contains('open')));
+    const i=vis.indexOf(el); return vis[i+1];
+  }
+  function markFilled(el){const has=!!el.value.trim();el.classList.toggle('filled',has);const r=el.closest('.row');if(r)r.classList.toggle('has',has)}
+  document.querySelectorAll('input[data-mask]').forEach(el=>{
+    const m=el.dataset.mask;
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Backspace'&&m!=='pct'&&el.selectionStart===el.value.length&&el.selectionEnd===el.value.length){
+        e.preventDefault();el.value=MASK[m](el.value.replace(/\D/g,'').slice(0,-1));render();
+      }
+    });
+    el.addEventListener('paste',e=>{
+      if(m!=='money'&&m!=='fator') return;
+      e.preventDefault();const n=parseBR((e.clipboardData||window.clipboardData).getData('text'));
+      if(isFinite(n)) el.value=m==='money'?fmt(n):fmt(n,8).replace(/\./g,'');render();
+    });
+    el.addEventListener('input',()=>{
+      el.value=MASK[m](el.value);const L=el.value.length;try{el.setSelectionRange(L,L)}catch(_){}
+      if(FULL[m]&&L===FULL[m]){const n=nextInput(el);if(n)setTimeout(()=>n.focus(),120)}
+    });
+  });
+  inputs.forEach(el=>el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&el.tagName!=='TEXTAREA'){e.preventDefault();const n=nextInput(el);if(n)n.focus();else el.blur()}
+  }));
+
+  // ---------- extenso ----------
+  const U=['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+  const D=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+  const C=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+  function trio(n){if(!n)return'';if(n===100)return'cem';const c=Math.floor(n/100),r=n%100,p=[];if(c)p.push(C[c]);
+    if(r<20){if(r)p.push(U[r])}else{p.push(D[Math.floor(r/10)]);if(r%10)p.push(U[r%10])}return p.join(' e ')}
+  function inteiro(n){if(!n)return'zero';const g=[];while(n>0){g.push(n%1000);n=Math.floor(n/1000)}
+    const N=[['',''],['mil','mil'],['milhão','milhões'],['bilhão','bilhões']],P=[];
+    for(let i=g.length-1;i>=0;i--){if(!g[i])continue;P.push({t:(i===1&&g[i]===1)?'mil':trio(g[i])+(i?' '+N[i][g[i]===1?0:1]:''),v:g[i]})}
+    let o='';P.forEach((p,k)=>{if(!k){o=p.t;return}o+=(k===P.length-1&&(p.v<100||p.v%100===0))?' e '+p.t:', '+p.t});return o}
+  function extenso(v){if(!isFinite(v))return'';v=Math.abs(r2(v));const re=Math.floor(v),ce=Math.round((v-re)*100);let s='';
+    if(re>0)s=inteiro(re)+((re>=1e6&&re%1e6===0)?' de reais':re===1?' real':' reais');
+    if(ce>0)s+=(s?' e ':'')+inteiro(ce)+(ce===1?' centavo':' centavos');if(!s)s='zero real';return s[0].toUpperCase()+s.slice(1)}
+
+  // ---------- cálculo ----------
+  function lanc(p){
+    const iptu=parseBR($(p+'_iptu').value), lixo=parseBR($(p+'_lixo').value), cota=parseBR($(p+'_cota').value);
+    const pT=cota/10, pI=iptu/10;
+    return{iptu,lixo,cota,pT,pI,pL:pT-pI,ok:isFinite(iptu)&&isFinite(lixo)&&isFinite(cota)&&cota>0};
+  }
+  function calc(){
+    const o=lanc('orig'), n=lanc('novo');
+    let desc=parseBR($('desconto').value); const descOk=isFinite(desc)&&desc>=0&&desc<100; if(!descOk) desc=0;
+    const valDesc=r2(o.cota*desc/100), pago=r2(o.cota-valDesc);
+    const dif=r2(pago-n.cota);
+    const ipcaOn=ipcaAns==='sim', fator=parseBR($('ipca_fator').value);
+    const fatorOk=$('ipca_fator').value.length===10&&fator>0;
+    const ipcaOk=ipcaOn&&fatorOk&&mesOk($('ipca_ini').value)&&mesOk($('ipca_fim').value);
+    const pct=(fator-1)*100, difCorr=ipcaOk?r2(dif*fator):NaN;
+    const valor=ipcaOk?difCorr:dif;
+    const done=[o.ok, n.ok, descOk&&dataOk($('pago_data').value), ipcaAns==='nao'||ipcaOk];
+    let cur=done.findIndex(x=>!x); if(cur<0) cur=4;
+    return{o,n,desc,valDesc,pago,dif,ipcaOn,ipcaOk,fator,pct,difCorr,valor,done,cur,ready:cur===4};
+  }
+
+  let shown=0,raf;
+  function tween(to){cancelAnimationFrame(raf);const from=shown,t0=performance.now();
+    const step=t=>{const k=Math.min(1,(t-t0)/500),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;$('big').textContent=brl(shown);if(k<1)raf=requestAnimationFrame(step)};
+    raf=requestAnimationFrame(step)}
+
+  const footL=l=>l.ok?`10 parcelas de ${brl(l.pT,3)} · IPTU ${fmt(l.pI,3)} + Lixo ${fmt(l.pL,3)}`:'';
+  const GUIDE=['Preencha os valores do lançamento antigo.','Agora preencha o lançamento atualizado.','Informe a data do pagamento.','Responda se há correção IPCA disponível.'];
+  let lastCur=-1, booting=true, ipcaAns=null;
+
+  function render(){
+    inputs.forEach(markFilled);
+    const r=calc();
+
+    // etapas
+    steps.forEach((s,i)=>{
+      const locked=i>r.cur, active=i===r.cur, done=i<4&&r.done[i]&&!locked;
+      s.classList.toggle('locked',locked); s.classList.toggle('active',active); s.classList.toggle('done',done);
+      s.querySelector('.num').textContent=done?'✓':i+1;
+      if(i<4) s.querySelector('.stat').textContent=done?'Concluído':'';
+      s.querySelectorAll('input,textarea').forEach(x=>x.tabIndex=locked?-1:0);
+    });
+    if(!booting&&r.cur>lastCur&&lastCur>=0){
+      const sec=steps[r.cur]; if(sec){const f=[...sec.querySelectorAll('input:not([type=checkbox])')].find(x=>!x.value);
+        setTimeout(()=>{sec.scrollIntoView({behavior:'smooth',block:'nearest'});if(f&&r.cur<4)f.focus({preventScroll:true})},250)}
+    }
+    lastCur=r.cur;
+
+    // rodapés
+    $('f_orig').textContent=footL(r.o); $('f_novo').textContent=footL(r.n);
+    $('f_pago').textContent=r.o.ok?`${brl(r.o.cota)} − ${fmt(r.desc,r.desc%1?2:0)}% (${brl(r.valDesc)}) = ${brl(r.pago)} pago`:'';
+    $('ipca_box').classList.toggle('open',r.ipcaOn);
+    $('yn').classList.toggle('set',!!ipcaAns); $('yn').querySelector('.pill').style.transform=`translateX(${ipcaAns==='sim'?100:0}%)`;
+    $('ipca_ok').closest('.row').classList.toggle('has',!!ipcaAns);
+    const fi=$('f_ipca');
+    if(r.ipcaOk){fi.className='gf';fi.textContent=`${fmt(r.pct,6)}% no período · ${brl(r.dif)} × ${fmt(r.fator,8)} = ${brl(r.difCorr)}`}
+    else if(r.ipcaOn&&r.o.ok&&r.n.ok){fi.className='gf tip';fi.textContent=`Na Calculadora do Cidadão, corrija ${brl(r.dif)} pelo IPCA (IBGE) e copie o índice aqui.`}
+    else{fi.className='gf';fi.textContent=r.ipcaOn?'':ipcaAns==='nao'?'Sem correção: o valor a restituir é a diferença simples.':''}
+
+    // painel
+    $('bars').querySelectorAll('i').forEach((b,i)=>{b.classList.toggle('on',r.done[i]&&i<r.cur||r.ready);b.classList.toggle('cur',i===r.cur)});
+    const canShow=r.o.ok&&r.n.ok;
+    const val=canShow&&r.valor>0?r.valor:0;
+    tween(val); $('big').classList.toggle('zero',!r.ready);
+    $('hero_k').textContent=r.ready?(r.ipcaOk?'A restituir · corrigido pelo IPCA':'A restituir'):'A restituir · prévia';
+    $('ext').textContent=r.ready&&val?extenso(val):'';
+    let L='';
+    if(canShow){
+      L+=`<div class="line"><span>Valor pago (${fmt(r.desc,r.desc%1?2:0)}% desc.)</span><b>${brl(r.pago)}</b></div>`;
+      L+=`<div class="line"><span>Cota única nova, cheia</span><b>− ${brl(r.n.cota)}</b></div>`;
+      L+=`<div class="line${r.ipcaOk?'':' tot'}"><span>Diferença</span><b>${brl(r.dif)}</b></div>`;
+      if(r.ipcaOk) L+=`<div class="line tot"><span>Corrigida (× ${fmt(r.fator,8)})</span><b>${brl(r.difCorr)}</b></div>`;
+    }
+    $('lines').innerHTML=L;
+    const g=$('guide');
+    if(r.ready){g.className='guide ok';g.textContent=val>0?'Tudo pronto. Gere o memorial de cálculo.':'O valor pago não é maior que o novo valor: não há restituição.'}
+    else{g.className='guide';g.textContent=`Passo ${r.cur+1} de 4 · ${GUIDE[r.cur]}`}
+    $('btnPdf').disabled=!(r.ready&&val>0);
+    save(); booting=false; return r;
+  }
+
+  // ---------- memorial ----------
+  function memorial(){
+    const r=render(); if(!r.ready) return;
+    const g=id=>esc($(id).value.trim()), now=new Date(), val=r.valor>0?r.valor:0;
+    let s=0; const H=t=>`<h2><b>${++s}.</b>${t}</h2>`;
+    const dp=fmt(r.desc,r.desc%1?2:0);
+    const id=[['Contribuinte',g('contribuinte')],['Cadastro imobiliário',g('inscricao')],['Exercício',g('exercicio')],['Protocolo',g('processo')]].filter(x=>x[1]);
+    let h=`<div class="top"><div><h1>Memorial de Cálculo</h1><div class="s">Restituição de IPTU e Taxa de Lixo · pagamento em cota única</div></div>
+      <div class="s" style="text-align:right">${g('processo')?'Protocolo '+g('processo')+'<br>':''}${now.toLocaleDateString('pt-BR')}</div></div>`;
+    if(id.length) h+=H('Identificação')+`<table class="kv">${id.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+    h+=H('Lançamentos')+`<table>
+      <tr><th></th><th>Lançado (antigo)</th><th>10 parcelas de</th><th>Atualizado (novo)</th><th>10 parcelas de</th></tr>
+      <tr><td>IPTU</td><td>${brl(r.o.iptu)}</td><td>${brl(r.o.pI,3)}</td><td>${brl(r.n.iptu)}</td><td>${brl(r.n.pI,3)}</td></tr>
+      <tr><td>Taxa de Lixo</td><td>${brl(r.o.lixo)}</td><td>${brl(r.o.pL,3)}</td><td>${brl(r.n.lixo)}</td><td>${brl(r.n.pL,3)}</td></tr>
+      <tr class="on"><td>Cota única</td><td>${brl(r.o.cota)}</td><td>${brl(r.o.pT,3)}</td><td>${brl(r.n.cota)}</td><td>${brl(r.n.pT,3)}</td></tr></table>
+      <div class="small">Parcela de IPTU = IPTU ÷ 10. Taxa de Lixo embutida na parcela = (cota única ÷ 10) − (IPTU ÷ 10).</div>`;
+    h+=H('Pagamento')+`<table class="kv">
+      <tr><td>Modalidade</td><td>Cota única, com ${dp}% de desconto</td></tr>
+      <tr><td>Valor pago</td><td class="f">${brl(r.o.cota)} − ${dp}% (${brl(r.valDesc)}) = <b>${brl(r.pago)}</b></td></tr>
+      <tr><td>Data do pagamento</td><td>${g('pago_data')}</td></tr>
+      ${g('pago_banco')?`<tr><td>Banco / forma</td><td>${g('pago_banco')}</td></tr>`:''}</table>`;
+    h+=H('Diferença apurada')+`<table class="calc">
+      <tr><td>Valor pago em cota única</td><td class="f">${brl(r.pago)}</td></tr>
+      <tr><td>(−) Cota única atualizada, valor cheio</td><td class="f">${brl(r.n.cota)}</td></tr>
+      <tr class="res"><td>(=) Diferença</td><td class="f">${brl(r.dif)}</td></tr></table>`;
+    if(r.ipcaOk){
+      h+=H('Correção monetária da diferença')+`<table class="kv">
+        <tr><td>Índice</td><td>IPCA (IBGE)</td></tr>
+        <tr><td>Fonte</td><td>Calculadora do Cidadão, Banco Central do Brasil</td></tr>
+        <tr><td>Período de correção</td><td>${g('ipca_ini')} a ${g('ipca_fim')}</td></tr>
+        ${g('ipca_data')?`<tr><td>Correção efetuada em</td><td>${g('ipca_data')}, com base no último índice disponível</td></tr>`:''}
+        <tr><td>Índice de correção no período</td><td class="f">${fmt(r.fator,8)}</td></tr>
+        <tr><td>Valor percentual correspondente</td><td class="f">${fmt(r.pct,6)} %</td></tr>
+        <tr><td>Diferença corrigida</td><td class="f">${brl(r.dif)} × ${fmt(r.fator,8)} = <b>${brl(r.difCorr)}</b></td></tr></table>`;
+    }
+    h+=`<div class="box"><div class="k">Valor a restituir${r.ipcaOk?' · corrigido pelo IPCA':''}</div><div class="v">${brl(val)}</div><div class="e">${extenso(val)}</div></div>`;
+    if(g('obs')) h+=H('Observações')+`<div style="white-space:pre-wrap">${g('obs')}</div>`;
+    h+=`<div class="foot">Gerado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
+    $('memorial').innerHTML=h;
+    const t=document.title; document.title='Memorial_Restituicao_'+(($('inscricao').value||$('contribuinte').value||'calculo').replace(/[^\wÀ-ú-]+/g,'_'));
+    window.print(); setTimeout(()=>document.title=t,500);
+  }
+
+  // ---------- persistência / eventos ----------
+  function save(){try{const d={};FIELDS.forEach(f=>d[f]=$(f).value);d.ipca=ipcaAns;localStorage.setItem(STORE,JSON.stringify(d))}catch(e){}}
+  function load(d){FIELDS.forEach(f=>{if(d[f]!==undefined)$(f).value=d[f]});ipcaAns=d.ipca||null}
+
+  inputs.forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
+  $('obs').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'});
+  $('yn').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    ipcaAns=b.dataset.v;
+    if(ipcaAns==='sim'&&!$('ipca_data').value) $('ipca_data').value=hoje();
+    render();
+    if(ipcaAns==='sim') setTimeout(()=>{const f=['ipca_ini','ipca_fim','ipca_fator'].map($).find(x=>!x.value);if(f)f.focus()},380);
+  }));
+  $('btnPdf').addEventListener('click',memorial);
+  $('btnLimpar').addEventListener('click',()=>{if(!confirm('Apagar os campos e começar um novo cálculo?'))return;
+    FIELDS.forEach(f=>$(f).value='');$('desconto').value='5';ipcaAns=null;booting=true;render();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('orig_iptu').focus(),300)});
+  $('btnExemplo').addEventListener('click',()=>{load({orig_iptu:'8.305,99',orig_lixo:'830,24',orig_cota:'9.136,20',novo_iptu:'5.180,77',novo_lixo:'571,44',novo_cota:'5.752,21',
+    desconto:'5',pago_data:'14/03/2024',pago_banco:'Itaú, código de barras',ipca:'sim',ipca_fator:'1,12371080',ipca_ini:'03/2024',ipca_fim:'10/2026',ipca_data:'04/12/2026'});booting=true;render()});
+
+  try{const sv=localStorage.getItem(STORE);if(sv)load(JSON.parse(sv))}catch(e){}
+  render();
+  if(!$('orig_iptu').value) setTimeout(()=>$('orig_iptu').focus(),300);
+})();
+</script>
+</body>
+</html>
