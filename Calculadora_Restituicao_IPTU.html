@@ -73,8 +73,17 @@
   .sug.show{opacity:1;transform:scale(1);pointer-events:auto;max-width:300px;padding:5px 11px}
   .sug:hover{filter:brightness(.97)} .sug:active{transform:scale(.96)}
   .sug b{font-weight:700}
-  .est-tag{display:none} .row.est .est-tag{display:inline;color:var(--orange);background:rgba(255,149,0,.12)}
+  .tag{display:inline-block;opacity:0;transform:scale(.8);transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1);vertical-align:1px}
+  .row.calc .tag,.row.est .tag{opacity:1;transform:scale(1)}
+  .row.calc .tag{color:var(--sub)}
+  .row.est .tag{color:var(--orange);background:rgba(255,149,0,.12)}
+  .row.calc input.filled{color:var(--sub);font-weight:500}
   .row.est input.filled{color:var(--orange)}
+  .row.calc .ok,.row.est .ok{background:var(--sub)}
+  .row.est .ok{background:var(--orange)}
+  .row.calc .pre,.row.est .pre{color:var(--sub)}
+  .row.flash{animation:flash 1s ease-out}
+  @keyframes flash{from{background:var(--blue-soft)}}
   .opt{font-size:11px;color:var(--sub);background:var(--fill);border-radius:5px;padding:1px 6px;margin-left:6px;font-weight:500}
 
   .sw{position:relative;width:51px;height:31px;flex:none;display:inline-block}
@@ -162,11 +171,11 @@
     <!-- 1 -->
     <section class="step" data-step="1">
       <div class="sh"><span class="num">1</span><span class="st">Lançado (antigo)</span><span class="stat"></span></div>
-      <div class="ask">Comece pelos valores do carnê original.</div>
+      <div class="ask">Comece pelos valores do carnê original. Se faltar algum, eu calculo.</div>
       <div class="group">
-        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU<span class="opt est-tag">estimado</span></span><button type="button" class="sug" id="sugI_orig"></button><span class="pre">R$</span><input data-mask="money" id="orig_iptu" inputmode="numeric" placeholder="0,00"></div>
-        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo<span class="opt est-tag">estimada</span></span><button type="button" class="sug" id="sug_orig"></button><span class="pre">R$</span><input data-mask="money" id="orig_lixo" inputmode="numeric" placeholder="0,00"></div>
-        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única</span><span class="pre">R$</span><input data-mask="money" id="orig_cota" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="orig_cota" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="orig_iptu" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="orig_lixo" inputmode="numeric" placeholder="0,00"></div>
       </div>
       <div class="gf" id="f_orig"></div>
     </section>
@@ -174,11 +183,11 @@
     <!-- 2 -->
     <section class="step" data-step="2">
       <div class="sh"><span class="num">2</span><span class="st">Atualizado (novo)</span><span class="stat"></span></div>
-      <div class="ask">Agora os valores do lançamento revisado.</div>
+      <div class="ask">Agora o lançamento revisado. Só tem a cota única? Basta ela.</div>
       <div class="group">
-        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU<span class="opt est-tag">estimado</span></span><button type="button" class="sug" id="sugI_novo"></button><span class="pre">R$</span><input data-mask="money" id="novo_iptu" inputmode="numeric" placeholder="0,00"></div>
-        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo<span class="opt est-tag">estimada</span></span><button type="button" class="sug" id="sug_novo"></button><span class="pre">R$</span><input data-mask="money" id="novo_lixo" inputmode="numeric" placeholder="0,00"></div>
-        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única</span><span class="pre">R$</span><input data-mask="money" id="novo_cota" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Cota única<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="novo_cota" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">IPTU<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="novo_iptu" inputmode="numeric" placeholder="0,00"></div>
+        <div class="row"><span class="ok">✓</span><span class="lbl">Taxa de Lixo<span class="opt tag"></span></span><span class="pre">R$</span><input data-mask="money" id="novo_lixo" inputmode="numeric" placeholder="0,00"></div>
       </div>
       <div class="gf" id="f_novo"></div>
     </section>
@@ -245,7 +254,7 @@
   const $=id=>document.getElementById(id);
   const FIELDS=['orig_iptu','orig_lixo','orig_cota','novo_iptu','novo_lixo','novo_cota','desconto','pago_data','pago_banco',
     'ipca_ini','ipca_fim','ipca_fator','ipca_data','contribuinte','inscricao','exercicio','processo','obs'];
-  const STORE='calc_restituicao_iptu_v8';
+  const STORE='calc_restituicao_iptu_v9';
   const steps=[...document.querySelectorAll('.step')];
 
   // ---------- tema ----------
@@ -326,7 +335,7 @@
   function lanc(p){
     const iptu=parseBR($(p+'_iptu').value), lixo=parseBR($(p+'_lixo').value), cota=parseBR($(p+'_cota').value);
     const pT=cota/10, pI=iptu/10;
-    return{iptu,lixo,cota,pT,pI,pL:pT-pI,mode:EST[p],ok:isFinite(iptu)&&isFinite(lixo)&&isFinite(cota)&&cota>0};
+    return{iptu,lixo,cota,pT,pI,pL:pT-pI,auto:{...AUTO[p]},k:AUTOK[p],ok:isFinite(iptu)&&isFinite(lixo)&&isFinite(cota)&&cota>0};
   }
   function calc(){
     const o=lanc('orig'), n=lanc('novo');
@@ -348,57 +357,50 @@
     const step=t=>{const k=Math.min(1,(t-t0)/500),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;$('big').textContent=brl(shown);if(k<1)raf=requestAnimationFrame(step)};
     raf=requestAnimationFrame(step)}
 
-  const EXPL={lixo:'Taxa de Lixo = cota única − IPTU',iptu:'IPTU = cota única − Taxa de Lixo',prop:'IPTU e Lixo estimados pela proporção do lançamento antigo'};
-  function footL(l,p){
-    if(l.ok) return `10 parcelas de ${brl(l.pT,3)} · IPTU ${fmt(l.pI,3)} + Lixo ${fmt(l.pL,3)}`+(l.mode?` · ${EXPL[l.mode]}`:'');
-    const sg=sugestao(p);
-    if(sg&&sg.mode==='prop') return `Só tem a cota única? No antigo, a Taxa de Lixo era ${fmt(sg.k*100,2)}% da cota. Sugestão: Lixo ${brl(sg.lixo)} e IPTU ${brl(sg.iptu)}.`;
-    if(sg) return 'Não sabe um dos valores? Use a sugestão: '+EXPL[sg.mode]+'.';
-    if(p==='novo'&&isFinite(l.cota)&&!isFinite(l.iptu)&&!isFinite(l.lixo)) return 'Preencha o lançamento antigo completo para receber a sugestão.';
-    return p==='novo'?'Só tem a cota única? Preencha ela que eu sugiro o IPTU e a Taxa de Lixo.':'';
-  }
   const GUIDE=['Preencha os valores do lançamento antigo.','Agora preencha o lançamento atualizado.','Informe a data do pagamento.','Responda se há correção IPCA disponível.'];
   let lastCur=-1, booting=true, ipcaAns=null;
-  const EST={orig:null,novo:null};   // null | 'lixo' (lixo = cota − IPTU) | 'iptu' (IPTU = cota − lixo) | 'prop' (proporção do antigo)
+  // ---------- preenchimento automático ----------
+  // AUTO[p][campo] = null (digitado/vazio) | 'calc' (calculado exato) | 'est' (estimado pela proporção)
+  const AUTO={orig:{},novo:{}}, AUTOK={orig:NaN,novo:NaN}, CAMPOS=['iptu','lixo','cota'];
   const val=id=>parseBR($(id).value);
-  function ratio(){const c=val('orig_cota'),l=val('orig_lixo');return (EST.orig===null&&isFinite(c)&&c>0&&isFinite(l)&&l>=0&&l<c)?l/c:NaN}
-  // qual sugestão faz sentido para cada lançamento
-  function sugestao(p){
-    if(EST[p]) return null;
-    const i=val(p+'_iptu'),l=val(p+'_lixo'),c=val(p+'_cota');
-    if(!(isFinite(c)&&c>0)) return null;
-    if(isFinite(i)&&!isFinite(l)&&c>i) return{mode:'lixo',lixo:r2(c-i)};
-    if(isFinite(l)&&!isFinite(i)&&c>l) return{mode:'iptu',iptu:r2(c-l)};
-    if(!isFinite(i)&&!isFinite(l)&&p==='novo'){const k=ratio();if(isFinite(k)){const lx=r2(c*k);return{mode:'prop',lixo:lx,iptu:r2(c-lx),k}}}
-    return null;
-  }
-  function syncEst(){
+  const typed=(p,f)=>AUTO[p][f]?NaN:val(p+'_'+f);
+  function ratio(){const c=val('orig_cota'),l=val('orig_lixo');return (isFinite(c)&&c>0&&isFinite(l)&&l>=0&&l<c)?l/c:NaN}
+  function autofill(){
     ['orig','novo'].forEach(p=>{
-      const m=EST[p]; if(!m) return;
-      const c=val(p+'_cota'),I=$(p+'_iptu'),L=$(p+'_lixo');
-      if(!(isFinite(c)&&c>0)){ if(m!=='iptu')L.value=''; if(m!=='lixo')I.value=''; EST[p]=null; return; }
-      if(m==='lixo'){const i=val(p+'_iptu'); if(isFinite(i)&&c>i) L.value=fmt(r2(c-i)); else {L.value='';EST[p]=null}}
-      if(m==='iptu'){const l=val(p+'_lixo'); if(isFinite(l)&&c>l) I.value=fmt(r2(c-l)); else {I.value='';EST[p]=null}}
-      if(m==='prop'){const k=ratio(); if(isFinite(k)){const lx=r2(c*k);L.value=fmt(lx);I.value=fmt(r2(c-lx))} else {L.value='';I.value='';EST[p]=null}}
+      const t={}; CAMPOS.forEach(f=>t[f]=typed(p,f)); const has=f=>isFinite(t[f]); const out={}; AUTOK[p]=NaN;
+      if(has('iptu')&&has('lixo')&&!has('cota')) out.cota=[r2(t.iptu+t.lixo),'calc'];
+      else if(has('iptu')&&has('cota')&&!has('lixo')&&t.cota>t.iptu) out.lixo=[r2(t.cota-t.iptu),'calc'];
+      else if(has('lixo')&&has('cota')&&!has('iptu')&&t.cota>t.lixo) out.iptu=[r2(t.cota-t.lixo),'calc'];
+      else if(has('cota')&&!has('iptu')&&!has('lixo')&&p==='novo'){const k=ratio();
+        if(isFinite(k)){const lx=r2(t.cota*k);out.lixo=[lx,'est'];out.iptu=[r2(t.cota-lx),'est'];AUTOK[p]=k}}
+      CAMPOS.forEach(f=>{
+        const el=$(p+'_'+f), row=el.closest('.row'), was=AUTO[p][f];
+        if(out[f]){const v=fmt(out[f][0]); if(!was&&!el.value) row.classList.remove('flash'),void row.offsetWidth,row.classList.add('flash'); el.value=v; AUTO[p][f]=out[f][1]}
+        else if(was){el.value='';AUTO[p][f]=null}
+        row.classList.toggle('calc',AUTO[p][f]==='calc'); row.classList.toggle('est',AUTO[p][f]==='est');
+        row.querySelector('.tag').textContent=AUTO[p][f]==='est'?'estimado':AUTO[p][f]==='calc'?'automático':'';
+      });
     });
+  }
+  const EXPL={cota:'Cota única = IPTU + Taxa de Lixo',lixo:'Taxa de Lixo = cota única − IPTU',iptu:'IPTU = cota única − Taxa de Lixo'};
+  function footL(l,p){
+    const t={}; CAMPOS.forEach(f=>t[f]=typed(p,f));
+    if(isFinite(t.iptu)&&isFinite(t.cota)&&!isFinite(t.lixo)&&t.cota<=t.iptu)
+      return ['warn',t.cota===t.iptu?'IPTU igual à cota única. Se você só tem a cota, deixe o IPTU em branco que eu estimo o resto.':'O IPTU está maior que a cota única. Confira os valores.'];
+    if(l.ok){
+      let x=`10 parcelas de ${brl(l.pT,3)} · IPTU ${fmt(l.pI,3)} + Lixo ${fmt(l.pL,3)}`;
+      if(isFinite(l.k)) x+=` · Estimado pela proporção do antigo (Lixo = ${fmt(l.k*100,2)}% da cota)`;
+      else {const f=CAMPOS.find(f=>l.auto[f]==='calc'); if(f) x+=' · '+EXPL[f]+(f==='cota'?'. Confira com o carnê: a cota impressa pode variar alguns centavos':'');}
+      return [isFinite(l.k)?'est':'',x];
+    }
+    if(p==='novo'&&isFinite(t.cota)&&!isFinite(t.iptu)&&!isFinite(t.lixo)) return ['tip','Complete o lançamento antigo para eu estimar o IPTU e a Taxa de Lixo.'];
+    return ['', p==='novo'?'Só tem a cota única? Digite só ela: eu estimo o IPTU e a Taxa de Lixo.':'Preencha dois dos três valores e eu calculo o outro.'];
   }
 
   function render(){
-    syncEst();
+    autofill();
     inputs.forEach(markFilled);
     const r=calc();
-    ['orig','novo'].forEach(p=>{
-      const sg=sugestao(p), bL=$('sug_'+p), bI=$('sugI_'+p);
-      const showL=!!sg&&(sg.mode==='lixo'||sg.mode==='prop'), showI=!!sg&&sg.mode==='iptu';
-      const setH=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
-      if(showL) setH(bL,`Sugerido <b>${fmt(sg.lixo)}</b> · Usar`);
-      if(showI) setH(bI,`Sugerido <b>${fmt(sg.iptu)}</b> · Usar`);
-      bL.classList.toggle('show',showL); bI.classList.toggle('show',showI);
-      bL._sg=bI._sg=sg;
-      const m=EST[p];
-      $(p+'_lixo').closest('.row').classList.toggle('est',m==='lixo'||m==='prop');
-      $(p+'_iptu').closest('.row').classList.toggle('est',m==='iptu'||m==='prop');
-    });
 
     // etapas
     steps.forEach((s,i)=>{
@@ -411,8 +413,7 @@
     lastCur=r.cur;
 
     // rodapés
-    $('f_orig').textContent=footL(r.o,'orig'); $('f_novo').textContent=footL(r.n,'novo');
-    $('f_novo').className='gf'+(!r.n.ok&&sugestao('novo')?' tip':'');
+    [['orig',r.o],['novo',r.n]].forEach(([p,l])=>{const [c,t]=footL(l,p),el=$('f_'+p);el.textContent=t;el.className='gf'+(c==='warn'?' warn':c==='tip'?' tip':'')});
     $('f_pago').textContent=r.o.ok?`${brl(r.o.cota)} − ${fmt(r.desc,r.desc%1?2:0)}% (${brl(r.valDesc)}) = ${brl(r.pago)} pago`:'';
     $('ipca_box').classList.toggle('open',r.ipcaOn);
     $('yn').classList.toggle('set',!!ipcaAns); $('yn').querySelector('.pill').style.transform=`translateX(${ipcaAns==='sim'?100:0}%)`;
@@ -440,7 +441,7 @@
     const g=$('guide');
     if(r.ready){g.className='guide ok';g.textContent=val>0?'Tudo pronto. Gere o memorial de cálculo.':'O valor pago não é maior que o novo valor: não há restituição.'}
     else{g.className='guide';const lx=r.cur<2?[r.o,r.n][r.cur]:null;
-      g.textContent=`Passo ${r.cur+1} de 4 · `+(lx&&sugestao(['orig','novo'][r.cur])?'Falta um valor? Toque em “Usar” para aplicar a sugestão.':GUIDE[r.cur])}
+      g.textContent=`Passo ${r.cur+1} de 4 · `+(lx?(footL(lx,['orig','novo'][r.cur])[0]==='warn'?footL(lx,['orig','novo'][r.cur])[1]:r.cur===1?'Preencha o que tiver: o que faltar eu calculo.':'Preencha dois valores e eu calculo o terceiro.'):GUIDE[r.cur])}
     $('btnPdf').disabled=!(r.ready&&val>0);
     save(); booting=false; return r;
   }
@@ -457,10 +458,15 @@
     if(id.length) h+=H('Identificação')+`<table class="kv">${id.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
     h+=H('Lançamentos')+`<table>
       <tr><th></th><th>Lançado (antigo)</th><th>10 parcelas de</th><th>Atualizado (novo)</th><th>10 parcelas de</th></tr>
-      <tr><td>IPTU</td><td>${/iptu|prop/.test(r.o.mode)?'* ':''}${brl(r.o.iptu)}</td><td>${brl(r.o.pI,3)}</td><td>${/iptu|prop/.test(r.n.mode)?'* ':''}${brl(r.n.iptu)}</td><td>${brl(r.n.pI,3)}</td></tr>
-      <tr><td>Taxa de Lixo</td><td>${/lixo|prop/.test(r.o.mode)?'* ':''}${brl(r.o.lixo)}</td><td>${brl(r.o.pL,3)}</td><td>${/lixo|prop/.test(r.n.mode)?'* ':''}${brl(r.n.lixo)}</td><td>${brl(r.n.pL,3)}</td></tr>
-      <tr class="on"><td>Cota única</td><td>${brl(r.o.cota)}</td><td>${brl(r.o.pT,3)}</td><td>${brl(r.n.cota)}</td><td>${brl(r.n.pT,3)}</td></tr></table>
-      <div class="small">Parcela de IPTU = IPTU ÷ 10. Taxa de Lixo embutida na parcela = (cota única ÷ 10) − (IPTU ÷ 10).${[['lançado',r.o],['atualizado',r.n]].filter(x=>x[1].mode).map(([k,l])=>'<br>* '+(l.mode==='lixo'?`Taxa de Lixo do lançamento ${k} estimada: cota única − IPTU = ${brl(l.cota)} − ${brl(l.iptu)} = ${brl(l.lixo)}.`:l.mode==='iptu'?`IPTU do lançamento ${k} estimado: cota única − Taxa de Lixo = ${brl(l.cota)} − ${brl(l.lixo)} = ${brl(l.iptu)}.`:`IPTU e Taxa de Lixo do lançamento ${k} estimados pela proporção do lançamento antigo (Taxa de Lixo = ${fmt(r.o.lixo/r.o.cota*100,4)}% da cota única): ${brl(l.cota)} × ${fmt(r.o.lixo/r.o.cota*100,4)}% = ${brl(l.lixo)}; IPTU = ${brl(l.cota)} − ${brl(l.lixo)} = ${brl(l.iptu)}. Os valores estimados não alteram o valor a restituir.`)).join('')}</div>`;
+      <tr><td>IPTU</td><td>${r.o.auto.iptu?'* ':''}${brl(r.o.iptu)}</td><td>${brl(r.o.pI,3)}</td><td>${r.n.auto.iptu?'* ':''}${brl(r.n.iptu)}</td><td>${brl(r.n.pI,3)}</td></tr>
+      <tr><td>Taxa de Lixo</td><td>${r.o.auto.lixo?'* ':''}${brl(r.o.lixo)}</td><td>${brl(r.o.pL,3)}</td><td>${r.n.auto.lixo?'* ':''}${brl(r.n.lixo)}</td><td>${brl(r.n.pL,3)}</td></tr>
+      <tr class="on"><td>Cota única</td><td>${r.o.auto.cota?'* ':''}${brl(r.o.cota)}</td><td>${brl(r.o.pT,3)}</td><td>${r.n.auto.cota?'* ':''}${brl(r.n.cota)}</td><td>${brl(r.n.pT,3)}</td></tr></table>
+      <div class="small">Parcela de IPTU = IPTU ÷ 10. Taxa de Lixo embutida na parcela = (cota única ÷ 10) − (IPTU ÷ 10).${[['lançado',r.o],['atualizado',r.n]].map(([k,l])=>{
+        if(isFinite(l.k)) return `<br>* IPTU e Taxa de Lixo do lançamento ${k} estimados pela proporção do lançamento antigo (Taxa de Lixo = ${fmt(l.k*100,4)}% da cota única): ${brl(l.cota)} × ${fmt(l.k*100,4)}% = ${brl(l.lixo)}; IPTU = ${brl(l.cota)} − ${brl(l.lixo)} = ${brl(l.iptu)}. Os valores estimados não alteram o valor a restituir.`;
+        if(l.auto.cota) return `<br>* Cota única do lançamento ${k} calculada: IPTU + Taxa de Lixo = ${brl(l.iptu)} + ${brl(l.lixo)} = ${brl(l.cota)}.`;
+        if(l.auto.lixo) return `<br>* Taxa de Lixo do lançamento ${k} calculada: cota única − IPTU = ${brl(l.cota)} − ${brl(l.iptu)} = ${brl(l.lixo)}.`;
+        if(l.auto.iptu) return `<br>* IPTU do lançamento ${k} calculado: cota única − Taxa de Lixo = ${brl(l.cota)} − ${brl(l.lixo)} = ${brl(l.iptu)}.`;
+        return '';}).join('')}</div>`;
     h+=H('Pagamento')+`<table class="kv">
       <tr><td>Modalidade</td><td>Cota única, com ${dp}% de desconto</td></tr>
       <tr><td>Valor pago</td><td class="f">${brl(r.o.cota)} − ${dp}% (${brl(r.valDesc)}) = <b>${brl(r.pago)}</b></td></tr>
@@ -489,8 +495,8 @@
   }
 
   // ---------- persistência / eventos ----------
-  function save(){try{const d={};FIELDS.forEach(f=>d[f]=$(f).value);d.ipca=ipcaAns;d.est=EST;localStorage.setItem(STORE,JSON.stringify(d))}catch(e){}}
-  function load(d){FIELDS.forEach(f=>{if(d[f]!==undefined)$(f).value=d[f]});ipcaAns=d.ipca||null;EST.orig=(d.est&&d.est.orig)||null;EST.novo=(d.est&&d.est.novo)||null}
+  function save(){try{const d={};FIELDS.forEach(f=>d[f]=$(f).value);d.ipca=ipcaAns;d.auto=AUTO;localStorage.setItem(STORE,JSON.stringify(d))}catch(e){}}
+  function load(d){FIELDS.forEach(f=>{if(d[f]!==undefined)$(f).value=d[f]});ipcaAns=d.ipca||null;AUTO.orig={...((d.auto&&d.auto.orig)||{})};AUTO.novo={...((d.auto&&d.auto.novo)||{})}}
 
   inputs.forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
   $('obs').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'});
@@ -501,24 +507,19 @@
     if(ipcaAns==='sim') setTimeout(()=>{const f=['ipca_ini','ipca_fim','ipca_fator'].map($).find(x=>!x.value);if(f)f.focus()},380);
   }));
   ['orig','novo'].forEach(p=>{
-    [$('sug_'+p),$('sugI_'+p)].forEach(b=>b.addEventListener('click',()=>{
-      const sg=b._sg; if(!sg) return; EST[p]=sg.mode; render();
-      const rows=sg.mode==='prop'?[$(p+'_iptu'),$(p+'_lixo')]:[sg.mode==='lixo'?$(p+'_lixo'):$(p+'_iptu')];
-      rows.forEach(el=>el.closest('.row').animate([{background:'rgba(255,149,0,.18)'},{background:'transparent'}],{duration:1000,easing:'ease-out'}));
-      const nx=$(p+'_cota'); const n=nextInput(nx); if(n) setTimeout(()=>n.focus(),200);
-    }));
-    $(p+'_iptu').addEventListener('input',e=>{if(EST[p]==='iptu')EST[p]=null; else if(EST[p]==='prop')EST[p]='lixo'},true);
-    $(p+'_lixo').addEventListener('input',e=>{if(EST[p]==='lixo')EST[p]=null; else if(EST[p]==='prop')EST[p]='iptu'},true);
+    CAMPOS.forEach(f=>{const el=$(p+'_'+f);
+      el.addEventListener('input',e=>{if(AUTO[p][f]&&e.inputType==='insertText'&&e.data) el.value=e.data; AUTO[p][f]=null},true); // digitou por cima: substitui o automático
+    });
   });
   $('btnPdf').addEventListener('click',memorial);
   $('btnLimpar').addEventListener('click',()=>{if(!confirm('Apagar os campos e começar um novo cálculo?'))return;
-    FIELDS.forEach(f=>$(f).value='');EST.orig=EST.novo=null;$('desconto').value='5';ipcaAns=null;booting=true;render();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('orig_iptu').focus(),300)});
+    FIELDS.forEach(f=>$(f).value='');AUTO.orig={};AUTO.novo={};$('desconto').value='5';ipcaAns=null;booting=true;render();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('orig_cota').focus(),300)});
   $('btnExemplo').addEventListener('click',()=>{load({orig_iptu:'8.305,99',orig_lixo:'830,24',orig_cota:'9.136,20',novo_iptu:'5.180,77',novo_lixo:'571,44',novo_cota:'5.752,21',
     desconto:'5',pago_data:'14/03/2024',pago_banco:'Itaú, código de barras',ipca:'sim',ipca_fator:'1,12371080',ipca_ini:'03/2024',ipca_fim:'10/2026',ipca_data:'04/12/2026'});booting=true;render()});
 
   try{const sv=localStorage.getItem(STORE);if(sv)load(JSON.parse(sv))}catch(e){}
   render();
-  if(!$('orig_iptu').value) setTimeout(()=>$('orig_iptu').focus(),300);
+  if(!$('orig_cota').value) setTimeout(()=>$('orig_cota').focus(),300);
 })();
 </script>
 </body>
